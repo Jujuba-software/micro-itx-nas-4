@@ -1,0 +1,8 @@
+.worktrees/
+.venv-cq/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+*.tmp
+*.bak

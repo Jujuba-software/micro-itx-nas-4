@@ -1,0 +1,274 @@
+# Master Input Parameters for micro-itx-nas-4
+# All linear dimensions are in millimeters (mm); angles in degrees.
+# Coordinate system:
+#   Origin (0, 0, 0) = outer front-bottom-left corner of the enclosure body
+#                      (excluding the 9.0 mm TPU feet at Z = -9.0..0.0).
+#   +X = Left -> Right  (0 .. 228.0)
+#   +Y = Front -> Rear  (0 .. 199.0)
+#   +Z = Bottom -> Top  (0 .. 237.0)
+
+[project]
+name = "micro-itx-nas-4"
+title = "Micro-ITX 4-Bay Hot-Swap Desktop NAS Enclosure"
+version = "1.0.0"
+
+[enclosure]
+wall = 4.0                # Nominal outer wall thickness
+corner_radius = 4.0       # Vertical outer corner fillet radius
+left_col_w = 9.0          # Solid front-left structural column width
+in_w = 220.0              # Internal width  -> outer_w = 228.0
+in_d = 191.0              # Internal depth  -> outer_d = 199.0
+lower_h = 127.0           # Lower bay internal height (HDD cage + PSU)
+deck_t = 6.0              # Mid-plane structural deck thickness
+upper_h = 96.0            # Upper bay internal height (motherboard + GPU + cooler)
+foot_h = 9.0              # TPU vibration-damping foot height (4.0 mm clamping web + 5.0 mm pocket)
+foot_bot_d = 24.0         # TPU foot bottom diameter
+foot_top_d = 28.0         # TPU foot top diameter (prints flat on bed)
+foot_inset = 22.0         # Foot center inset from outer X/Y walls
+foot_pocket_d = 7.0       # Bolt-head counterbore diameter in TPU foot
+foot_pocket_h = 5.0       # Bolt-head counterbore depth (2.0 mm recess for 3.0 mm DIN 912 M3 head)
+
+[fasteners]
+# Direct-thread self-tapping pilot and clearance hole diameters for PC-CF / PETG-CF
+m3_pilot_d = 2.7          # Direct-thread M3 pilot diameter
+m3_clear_d = 3.4          # M3 clearance through-hole diameter
+m5_pilot_d = 4.5          # Direct-thread M5 pilot diameter
+m5_clear_d = 5.4          # M5 clearance through-hole diameter
+m25_clear_d = 2.8         # M2.5 clearance through-hole diameter (rear fan screws)
+m25_csk_d = 4.7           # 90-deg countersink mouth for Ø4.4 mm tapered M2.5 Phillips head
+# DIN 912 / ISO 4762 M3 socket head cap screw flush counterbore (Top Lid)
+shcs_m3_cb_d = 6.2        # Ø5.5 mm max head + 0.7 mm clearance
+shcs_m3_cb_depth = 3.10   # 3.00 mm max head height -> 0.10 mm sub-flush
+shcs_m3_chamfer = 0.25    # 45-deg mouth chamfer to prevent elephant-foot bind
+shcs_bridge_step = 0.25   # 2-step sequential bridge layer height for support-free FDM
+
+[ventilation]
+slat_w = 4.6              # Vertical 45-deg pointed micro-slat slot width
+slat_pitch = 8.4          # Slot center-to-center pitch
+lower_left_slats = 17
+lower_right_slats = 18
+lower_front_slats = 4
+upper_left_slats = 17
+upper_right_slats = 18
+rear_slats = 17
+top_slats = 22
+floor_slot_y0 = 40.0      # First PSU floor intake slot Y (clears front-right foot)
+floor_slot_pitch = 15.5   # Floor slot Y pitch
+floor_slot_count = 8
+floor_slot_dy = 8.5       # Floor slot length along Y
+
+[filter_pockets]
+# Standardized support-free pockets accepting 0.3..1.0 mm nylon/PVC PC fan mesh
+slot_d = 1.2              # Clear mesh channel thickness
+lip_t = 1.2               # Inner pocket retainer lip thickness
+rail_w = 2.5              # Perimeter rail width for recessed filter pockets (Top Lid & Rear Plate)
+lower_side_rail = 1.8     # Side rail & lip overlap on Lower Base left/right top-load pockets
+lower_front_rail = 2.0    # Side rail & lip overlap on Lower Base front-right pocket
+upper_side_rail = 2.0     # Side rail & lip overlap on Upper Wall left/right pockets
+# Top-loading pocket outer envelopes (used by both geometry & 1:1 stencil generator)
+top_x0 = 19.5
+top_x1 = 209.0
+top_y0 = 26.5
+top_y1 = 179.5
+lower_left_y0 = 16.0
+lower_left_y1 = 160.5
+lower_left_z0 = 17.5
+lower_front_x0 = 170.5
+lower_front_x1 = 209.5
+lower_front_z0 = 17.5
+lower_right_y0 = 17.0
+lower_right_y1 = 169.5
+lower_right_z0 = 46.0
+upper_left_y0 = 14.0
+upper_left_y1 = 162.5
+upper_right_y0 = 14.0
+upper_right_y1 = 171.0
+upper_z0 = 148.5
+upper_z1 = 228.5
+
+[hdd_cage]
+# SilverStone FS304-12G (SST-FS304B-12G): 3x5.25" to 4x3.5" trayless hot-swap cage
+width = 146.0
+height = 123.0
+bezel_d = 11.0            # Front bezel depth (flush with front outer face Y=0)
+metal_d = 163.0           # Main metal chassis depth behind bezel (ends at Y=174.0)
+fan_d = 25.0              # Rear 80 mm fan housing depth (flush with rear outer face Y=199.0)
+fan_w = 85.0
+fan_h = 95.0
+fan_offset_from_right = 13.0   # Measured from right cage wall (right-side-up orientation)
+fan_offset_from_bottom = 20.0  # Measured from cage bottom
+rail_clearance_z = 2.0    # Bottom TPU anti-vibration rail height
+side_clearance_x = 0.5    # Left/right slip clearance around aluminum cage
+divider_t = 4.0           # Internal structural divider wall thickness
+cable_notch_h = 30.0      # Open-top rear cable trough height above fan housing
+# Single M3 retention bolt through internal divider wall:
+bolt_from_rear_stop = 42.5
+bolt_from_top = 15.0
+
+[psu]
+# HDPLEX 250W GaN Passive AIO ATX PSU (mounted flat with upward-facing DC connectors)
+width = 55.0
+height = 25.0
+depth = 170.0
+x_from_divider = 6.5      # Offset from internal divider left face
+y_from_inner_front = 3.2  # Clears front filter pocket while preserving >=15 mm rear AC exit
+z_from_inner_floor = 4.0  # Raised on floor ribs above bottom intake slots
+# Standard panel-mount IEC 320 C14 inlet on lower rear wall:
+iec_z_above_psu = 48.0
+iec_cutout_w = 28.0
+iec_cutout_h = 20.5
+iec_hole_pitch = 40.0
+
+[motherboard]
+# Intel Mini-ITX 1.1 / Gigabyte B550I AORUS PRO AX (rev. 1.3)
+width = 170.18            # 6.700"
+depth = 170.18            # 6.700"
+pcb_t = 1.7               # Measured PCB thickness
+backplate_t = 4.5         # Rear metal backplate thickness below PCB corners
+standoff_h = 8.0          # Integrated Mid-Plane standoff height (3.5 mm margin under backplate)
+standoff_d = 8.0          # Standoff outer diameter
+x_origin = 22.0           # Left PCB edge X
+# Exact Mini-ITX mounting hole offsets (x, y) from PCB front-left corner:
+#   H (Front-Left), J (Front-Right), C (Rear-Left), F (Rear-Right)
+itx_holes = [
+  [6.35, 5.08],
+  [163.83, 5.08],
+  [6.35, 160.02],
+  [163.83, 137.16],
+]
+
+[light_guide]
+# Co-printed uniform Clear PETG bar in 04_UpperWallFrame_MultiMaterial atop opaque PC-CF underlay
+x0 = 33.0                 # Clears front-left ITX standoff (~4.7 mm inside hole H)
+width = 148.0             # Spans all 8 motherboard front-edge LEDs (to X=181.0)
+z_bot = 143.3             # Top of 0.80 mm opaque PC-CF roof over front-center M5 bolt cavity
+z_top = 147.3             # Uniform 4.0 mm tall glowing bar level with PCB LEDs
+z_lip_top = 144.2         # Rear pickup lip (0.8 mm below PCB underside)
+main_depth = 24.2         # Bar depth from front face Y=0
+lip_depth = 2.2           # Rear LED pickup lip depth (Y=24.2..26.4)
+interlock_y0 = 1.6        # Top mechanical interlock ridge trapped inside front PC-CF wall
+interlock_dy = 1.8
+interlock_dz = 0.8
+
+[gpu]
+# Maxsun GeForce GT 710 2GB Low Profile Fanless (PCI-SIG Low-Profile bracket)
+slot_x_offset = 8.0       # PCIe x16 centerline offset from motherboard left edge -> X=30.0
+pcb_t = 1.6
+heatsink_t = 21.4         # Passive heatsink thickness toward -X
+bracket_h = 74.0          # Top of LP steel bracket above PCB top
+fin_z_above_pcb = 17.0    # Bottom edge of radiator fins above PCB top
+fin_h = 55.0
+bracket_y_inset = 2.0     # Outer vertical bracket face inset from enclosure rear
+fin_reach_from_bracket = 140.0
+fin_rear_inset = 10.5
+
+[cooler]
+# Noctua NH-L9a-AM4 low-profile CPU cooler (37 mm above IHS; <=78 mm filtered clearance)
+x_from_mb = 62.0
+y_from_mb = 38.0
+z_above_pcb = 8.0         # CPU IHS height above PCB top
+width = 92.0
+depth = 114.0
+heatsink_h = 23.0
+fan_size = 92.0
+fan_h = 14.0
+
+[front_panel]
+# 2004A 20x4 LCD with soldered PCF8574 I2C backpack
+lcd_pcb_w = 98.0
+lcd_pcb_h = 60.0
+lcd_pcb_t = 1.5
+lcd_bezel_w = 97.0
+lcd_bezel_h = 40.0
+lcd_bezel_d = 9.0
+lcd_proud = 2.0           # Bezel protrusion ahead of front outer face
+lcd_backpack_d = 15.0     # Rear I2C backpack & connector clearance envelope audited vs motherboard
+lcd_cx_from_inner_left = 62.0   # LCD center X = 66.0
+lcd_cz_offset = 2.0             # Offset above upper bay vertical midpoint -> Z = 187.0
+lcd_hole_dx = 46.5              # Half-pitch of 2004A M3 mounting holes (93.0 mm)
+lcd_hole_dz = 27.5              # Half-pitch of 2004A M3 mounting holes (55.0 mm)
+# Waveshare RP2040-Zero USB-to-I2C LCD bridge MCU (drop-in shelf above light guide)
+rp2040_l = 23.5
+rp2040_h = 18.0
+rp2040_t = 4.5            # Total thickness envelope (PCB + USB-C) -> 5.2 mm drop-in slot
+rp2040_x = 122.0
+rp2040_z = 149.1
+# Illuminated panel-mount momentary metal pushbuttons (12 mm Reset/HDD LED & 16 mm Power/PWR LED)
+btn12_cx = 160.0
+btn12_hole_d = 12.3
+btn16_cx = 196.0
+btn16_hole_d = 16.3
+
+[upper_frame]
+# 4-corner symmetric bottom M3 mounting tab coordinates (Upper Wall Frame -> Mid-Plane)
+tab_holes = [
+  [12.0, 15.0],
+  [204.0, 10.5],
+  [12.0, 172.5],
+  [217.0, 172.5],
+]
+
+[rear_plate]
+# Photo-calibrated tight I/O fascia skirt & external GPU L-bracket mounting block
+skirt_t = 0.8             # Outer fascia trim thickness (3.2 mm relief pocket behind)
+mobo_relief_x0 = 32.5
+mobo_relief_x1 = 195.5
+mobo_relief_z0 = 140.3
+mobo_relief_z1 = 189.9
+mobo_window_x0 = 36.5     # Crisp 156.0 x 44.6 mm visible I/O faceplate opening
+mobo_window_x1 = 192.5
+mobo_window_z0 = 143.3
+mobo_window_z1 = 187.9
+gpu_cutout_x0 = 12.8
+gpu_cutout_x1 = 32.5
+gpu_relief_z0 = 139.0
+gpu_skirt_h = 12.0        # Bottom 0.8 mm cover over triangular GPU bracket cutouts (Z=139..151)
+gpu_boss_x0 = 9.8
+gpu_boss_w = 13.8         # X = 9.8..23.6 mm above steel L-tab
+gpu_boss_dy = 10.0        # Y = 199.0..209.0 mm
+gpu_pilot_x = 15.6        # Vertical M3 pilot driven upward from below
+gpu_pilot_y_from_rear = 5.1
+gpu_ear_slot_x0 = 9.6
+gpu_ear_slot_h = 2.7
+filter_x0 = 35.5
+filter_x1 = 183.0
+filter_z0 = 194.2
+filter_z1 = 229.2
+
+[rear_fan_overlay]
+# Thin PC-CF seam cover + octagonal 0.4 mm dust-mesh pocket bolted via existing 4x M2.5 fan screws
+mesh_pocket_d = 0.50      # 0.4 mm mesh + 0.1 mm clamping clearance
+outer_wall_t = 0.80       # Total thickness = 1.30 mm
+seam_overlap = 6.0        # Overlaps 86x96 mm Lower Base fan cutout on all 4 sides
+corner_radius = 2.5
+fan_cz = 68.8             # 80 mm fan vertical center on SilverStone FS304-12G
+fan_screw_pitch = 71.5    # Standard 80 mm PC fan mounting pitch
+exhaust_d = 76.0          # Circular exhaust aperture diameter
+mesh_half_w = 41.0        # 82.0 x 82.0 mm octagonal mesh pocket (cut mesh to 81x81 mm)
+mesh_corner_cut = 17.0    # 45-deg corner trims clearing all 4 M2.5 screw pads
+
+[wifi_plug]
+# Snap-in flexible TPU figure-8 plug for B550I AORUS '11AX WIFI' I/O shield cutout
+cx = 58.2
+cz = 167.5
+lobe_pitch = 10.6
+shield_outer_y = 197.8    # Recessed 1.2 mm behind rear outer wall
+cap_t = 1.20
+cap_lobe_d = 12.2
+cap_waist_w = 6.8
+neck_len = 2.80
+neck_lobe_d = 10.1
+neck_waist_w = 4.5
+barb_lobe_d = 11.0
+barb_ramp_len = 0.45
+barb_land_len = 0.42
+nose_tip_d = 8.8
+nose_len = 1.10
+core_d = 7.1              # Hollow compression cores -> 1.5 mm flexible TPU walls
+
+[tessellation]
+# B-Rep tessellation accuracy for 3MF and interactive 3D viewer exports
+mesh_tolerance = 0.04
+angular_tolerance = 0.10
+viewer_tolerance = 0.12
+viewer_angular_tolerance = 0.25
