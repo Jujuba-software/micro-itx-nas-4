@@ -21,7 +21,7 @@ if str(REPO_ROOT) not in sys.path:
 
 import cadquery as cq
 
-from cad.geometry import build_enclosure_parts, run_brep_audit
+from cad.geometry import build_enclosure_parts, orient_for_print, run_brep_audit
 from cad.hardware import build_hardware_components
 from cad.metadata import scrub_step_file
 from cad.params import DEFAULT_PARAMS_PATH, load_params
@@ -50,8 +50,12 @@ def main() -> int:
     parts_dir.mkdir(parents=True, exist_ok=True)
 
     for item in enclosure:
-        out_p = parts_dir / f"{item.name}.step"
-        cq.exporters.export(item.shape, str(out_p), "STEP")
+        if item.name == "07a_Feet_x4_TPU":
+            out_name, export_shape = "07a_Foot_TPU", orient_for_print("07a_Foot_TPU", item.shape.Solids()[0])
+        else:
+            out_name, export_shape = item.name, item.shape
+        out_p = parts_dir / f"{out_name}.step"
+        cq.exporters.export(export_shape, str(out_p), "STEP")
         scrub_step_file(out_p)
         print(f"  parts/{out_p.name:36s}  {out_p.stat().st_size / 1024:7.1f} KB")
 
