@@ -318,6 +318,17 @@ def build_hw_fs304_12g(p: Params) -> HardwareComponent:
 # 2. HDPLEX 250W GaN Passive AIO ATX PSU
 # ============================================================
 
+# PCI-SIG CEM Rev 4.0 (Fig. 37) / Mini-ITX 1.1 PCIe x16 interface dimensions
+_PCIE_HOLE_C_Y = 160.02            # Mini-ITX Hole C offset from front PCB edge
+_PCIE_KEY_FROM_HOLE_C = 46.94      # Distance forward (-Y) from Hole C to polarizing key center
+_PCIE_SLOT_H = 11.25               # Vertical x16 connector housing height above motherboard PCB
+_PCIE_FINGER_Z_BOT = 2.85          # Card edge finger bottom above motherboard PCB (8.40 mm depth to shoulder)
+_PCIE_KEY_W = 1.90                 # Card edge polarizing keyway notch width
+_PCIE_KEY_BRIDGE_W = 1.60          # Slot polarizing key bridge thickness (0.15 mm clearance each side)
+_PCIE_REAR_EDGE_FROM_KEY = 12.15   # Key center to rear end of 11-pin power edge (0.95 + 11.20 mm)
+_PCIE_FRONT_EDGE_FROM_KEY = 72.15  # Key center to front end of 71-pin x16 data edge (0.95 + 71.20 mm)
+
+
 def _minifit_header(
     x0: float,
     y0: float,
@@ -655,20 +666,24 @@ def build_hw_b550i_motherboard(p: Params) -> HardwareComponent:
         dimm_bodies.append(dimm)
         rings.append(box(mx + 26.5, my + dy_off + 1.8, z_top + 2.2, 128.0, 1.4, 2.0))
 
-    # 10. Black PCB slots & headers: PCIe x16 (PCI-SIG CEM 89.0 x 8.0 x 11.25 mm + stainless armor & latch),
+    # 10. Black PCB slots & headers: PCIe x16 (PCI-SIG CEM Fig. 37: 89.0 x 8.0 x 11.25 mm + stainless armor & latch),
     #     2x DIMM sockets, AM4 socket, 24-pin ATX, 8-pin EPS, 4x SATA.
-    #     PCIe x16 polarizing key center sits 46.94 mm forward of Mini-ITX mounting hole C (57.10 mm from rear PCB edge).
-    y_pcie_key = (my + 160.02) - 46.94  # 137.90 mm
-    pcie_h = 11.25
+    #     PCIe x16 polarizing key center sits 46.94 mm forward of Mini-ITX Hole C (57.10 mm from rear PCB edge).
+    y_pcie_key = (my + _PCIE_HOLE_C_Y) - _PCIE_KEY_FROM_HOLE_C  # 137.90 mm
+    pcie_h = _PCIE_SLOT_H
     pcie_y0 = y_pcie_key - 74.40  # 63.50 mm (front housing face)
     pcie_y1 = y_pcie_key + 14.60  # 152.50 mm (rear housing face; total length 89.00 mm)
+    rear_cav_y0 = y_pcie_key + _PCIE_KEY_BRIDGE_W / 2.0  # 138.70 mm
+    rear_cav_y1 = y_pcie_key + _PCIE_REAR_EDGE_FROM_KEY + 0.40  # 150.45 mm (0.40 mm end clearance)
+    front_cav_y1 = y_pcie_key - _PCIE_KEY_BRIDGE_W / 2.0  # 137.10 mm
+    front_cav_y0 = y_pcie_key - _PCIE_FRONT_EDGE_FROM_KEY - 0.40  # 65.35 mm (0.40 mm end clearance)
     pcie_slot = cut_all(
         box(p.gpu_slot_x - 4.0, pcie_y0, z_top, 8.0, pcie_y1 - pcie_y0, pcie_h),
         [
-            # Rear 11-pin power/control card-edge cavity (12.05 mm; leaves 1.60 mm polarizing key bridge at y_pcie_key)
-            box(p.gpu_slot_x - 1.1, y_pcie_key + 0.80, z_top + 2.85, 2.2, 12.05, pcie_h - 2.5),
-            # Front 71-pin x16 data card-edge cavity (69.05 mm)
-            box(p.gpu_slot_x - 1.1, y_pcie_key - 0.80 - 69.05, z_top + 2.85, 2.2, 69.05, pcie_h - 2.5),
+            # Rear 11-pin power/control card-edge cavity (11.75 mm; leaves 1.60 mm polarizing key bridge)
+            box(p.gpu_slot_x - 1.1, rear_cav_y0, z_top + _PCIE_FINGER_Z_BOT - 0.20, 2.2, rear_cav_y1 - rear_cav_y0, pcie_h - _PCIE_FINGER_Z_BOT + 0.50),
+            # Front 71-pin x16 data card-edge cavity (71.75 mm)
+            box(p.gpu_slot_x - 1.1, front_cav_y0, z_top + _PCIE_FINGER_Z_BOT - 0.20, 2.2, front_cav_y1 - front_cav_y0, pcie_h - _PCIE_FINGER_Z_BOT + 0.50),
         ],
     )
     # Gigabyte Ultra Durable brushed stainless-steel PCIe armor wrap (0.40 mm shell, zero overlap with pcie_slot)
@@ -678,12 +693,12 @@ def build_hw_b550i_motherboard(p: Params) -> HardwareComponent:
         box(p.gpu_slot_x - 4.0, pcie_y0, z_top - 0.5, 8.0, pcie_y1 - pcie_y0, pcie_h + 1.0)
     )
     io_metal.append(pcie_armor)
-    # Front plastic retention toggle latch (Y = 51.5 .. 63.1 mm, open 2.4 mm center channel for GPU hook)
+    # Front plastic retention toggle latch (Y = 51.5 .. 63.1 mm, open 2.4 mm center channel for GPU J-hook)
     pcie_latch = fuse_all([
         box(p.gpu_slot_x - 4.4, pcie_y0 - 12.0, z_top, 8.8, 11.6, 10.6),
         box(p.gpu_slot_x - 6.2, pcie_y0 - 12.0, z_top + 1.5, 12.4, 4.0, 9.1),
     ]).cut(
-        box(p.gpu_slot_x - 1.2, pcie_y0 - 12.5, z_top + 2.85, 2.4, 12.6, 8.5)
+        box(p.gpu_slot_x - 1.2, pcie_y0 - 12.5, z_top + _PCIE_FINGER_Z_BOT - 0.20, 2.4, 12.6, 8.7)
     )
     dimm_sock_a = box(mx + 21.0, my + 9.4, z_top, 139.0, 6.4, 5.0).cut(
         box(mx + 24.5, my + 10.8, z_top + 1.5, 132.0, 3.6, 4.0)
@@ -830,21 +845,27 @@ def build_hw_gpu_low_profile(p: Params) -> HardwareComponent:
     pcb_y0 = p.gpu_fin_y0 - 2.0
     pcb_y1 = p.outer_d - 2.7  # meets inner face of steel bracket
 
-    # 1. Dark PCB card body (PCI-SIG CEM low-profile height 68.90 mm from finger bottom:
-    #    main PCB shoulder sits flush atop 11.25 mm PCIe x16 housing; front retention hook engages latch)
-    y_pcie_key = (p.mb_y + 160.02) - 46.94  # 137.90 mm (matches motherboard PCIe x16 key bridge)
-    pcie_h = 11.25
+    # 1. Dark PCB card body (PCI-SIG CEM Fig. 37 low-profile height 68.90 mm from finger bottom:
+    #    main PCB shoulder sits flush atop 11.25 mm PCIe x16 housing; front J-hook engages latch channel)
+    y_pcie_key = (p.mb_y + _PCIE_HOLE_C_Y) - _PCIE_KEY_FROM_HOLE_C  # 137.90 mm
+    pcie_h = _PCIE_SLOT_H
+    finger_h = pcie_h - _PCIE_FINGER_Z_BOT  # 8.40 mm (CEM Fig. 37 minimum keyway/finger depth)
     pcb = fuse_all([
-        box(pcb_x0, pcb_y0, z_pcb_top + pcie_h, p.gpu_pcb_t, pcb_y1 - pcb_y0, 60.70),
-        # Front J-shaped retention hook dropping cleanly inside the motherboard PCIe latch channel
-        box(pcb_x0, y_pcie_key - 79.10, z_pcb_top + 4.20, p.gpu_pcb_t, 3.6, pcie_h - 4.20),
+        box(pcb_x0, pcb_y0, z_pcb_top + pcie_h, p.gpu_pcb_t, pcb_y1 - pcb_y0, 68.90 - finger_h),
+        # Front J-shaped retention hook (vertical stem + forward-pointing return barb inside latch channel)
+        box(pcb_x0, y_pcie_key - 78.40, z_pcb_top + 4.20, p.gpu_pcb_t, 3.0, pcie_h - 4.20),
+        box(pcb_x0, y_pcie_key - 81.40, z_pcb_top + 4.20, p.gpu_pcb_t, 3.0, 3.0),
     ])
 
-    # 2. PCI-SIG CEM x16 gold edge finger (81.80 mm total: 11.65 mm rear 11-pin power section +
-    #    1.90 mm polarizing keyway notch + 68.25 mm front 71-pin data section; 8.20 mm insertion depth)
+    # 2. PCI-SIG CEM Fig. 37 x16 gold edge finger (84.30 mm total: 11.20 mm rear 11-pin power section +
+    #    1.90 mm polarizing keyway notch + 71.20 mm front 71-pin data section; 8.40 mm depth to shoulder)
+    rear_finger_y0 = y_pcie_key + _PCIE_KEY_W / 2.0  # 138.85 mm
+    rear_finger_len = _PCIE_REAR_EDGE_FROM_KEY - _PCIE_KEY_W / 2.0  # 11.20 mm
+    front_finger_y0 = y_pcie_key - _PCIE_FRONT_EDGE_FROM_KEY  # 65.75 mm
+    front_finger_len = _PCIE_FRONT_EDGE_FROM_KEY - _PCIE_KEY_W / 2.0  # 71.20 mm
     gold_finger = _compound([
-        box(pcb_x0, y_pcie_key + 0.95, z_pcb_top + 3.05, p.gpu_pcb_t, 11.65, pcie_h - 3.05),
-        box(pcb_x0, y_pcie_key - 0.95 - 68.25, z_pcb_top + 3.05, p.gpu_pcb_t, 68.25, pcie_h - 3.05),
+        box(pcb_x0, rear_finger_y0, z_pcb_top + _PCIE_FINGER_Z_BOT, p.gpu_pcb_t, rear_finger_len, finger_h),
+        box(pcb_x0, front_finger_y0, z_pcb_top + _PCIE_FINGER_Z_BOT, p.gpu_pcb_t, front_finger_len, finger_h),
     ])
 
     # 3. Anodized black aluminum passive heatsink matching exact params.toml fin envelope
