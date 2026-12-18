@@ -318,79 +318,134 @@ def build_hw_fs304_12g(p: Params) -> HardwareComponent:
 # 2. HDPLEX 250W GaN Passive AIO ATX PSU
 # ============================================================
 
+def _minifit_header(
+    x0: float,
+    y0: float,
+    z0: float,
+    cols_x: int,
+    rows_y: int,
+    height: float,
+    pitch: float = 4.2,
+) -> tuple[cq.Shape, list[cq.Shape]]:
+    """Build a Molex Mini-Fit Jr. vertical modular header with individual pin sockets and contacts."""
+    w = cols_x * pitch + 0.8
+    d = rows_y * pitch + 0.8
+    cav_s = 2.9
+    cav_h = height - 2.2
+    cuts: list[cq.Shape] = []
+    pins: list[cq.Shape] = []
+    for ix in range(cols_x):
+        cx = x0 + 0.4 + (ix + 0.5) * pitch
+        for iy in range(rows_y):
+            cy = y0 + 0.4 + (iy + 0.5) * pitch
+            cuts.append(box(cx - cav_s / 2.0, cy - cav_s / 2.0, z0 + 2.2, cav_s, cav_s, cav_h + 0.5))
+            pins.append(box(cx - 0.55, cy - 0.55, z0 + 1.4, 1.1, 1.1, height - 3.6))
+    return cut_all(box(x0, y0, z0, w, d, height), cuts), pins
+
+
 def build_hw_hdplex_250w_gan(p: Params) -> HardwareComponent:
     px, py, pz = p.psu_x, p.psu_y, p.psu_z
     pw, pd, ph = p.psu_w, p.psu_d, p.psu_h
+    z_top = pz + ph
+    bay_d = 29.0  # Open recessed front DC connector bay (Y = py + 1.5 .. py + 29.0)
 
-    # Brushed silver-gray aluminum finned enclosure with longitudinal grooves on sides & top
-    body = box(px, py + 1.5, pz, pw, pd - 3.0, ph)
-    grooves: list[cq.Shape] = []
-    # 4 longitudinal cooling grooves along left and right faces
-    for k in range(4):
-        gz = pz + 4.5 + k * 5.0
-        grooves.append(box(px - 0.5, py + 5.0, gz, 1.7, pd - 10.0, 2.0))
-        grooves.append(box(px + pw - 1.2, py + 5.0, gz, 1.7, pd - 10.0, 2.0))
-    # Longitudinal grooves on top behind the DC connector deck (Y = 66..170, avoiding clamp wear visually fine)
-    for k in range(7):
-        gx = px + 6.5 + k * 6.8
-        grooves.append(box(gx, py + 62.0, pz + ph - 1.1, 2.6, pd - 68.0, 1.6))
-    body = cut_all(body, grooves)
+    # 1. Smooth sandblasted gunmetal CNC aluminum chassis (55 x 170 x 25 mm, no side fins)
+    body = box(px, py, pz, pw, pd, ph)
+    chassis_cuts: list[cq.Shape] = [
+        # Recessed top connector bay at front end (connectors sit flush inside 25 mm height)
+        box(px + 1.5, py + 1.5, pz + 9.0, pw - 3.0, bay_d - 1.5, ph - 8.5),
+        # U-shaped center latch relief notch in the front 1.5 mm end wall (for 24-pin ATX clip)
+        box(px + pw / 2.0 - 5.0, py - 0.5, pz + 16.0, 10.0, 2.5, ph - 15.5),
+        cyl_y(px + pw / 2.0, py - 0.5, pz + 16.0, 10.0, 2.5),
+        # Rear strain-relief grommet cutout centered in rear end wall
+        box(px + pw / 2.0 - 5.6, py + pd - 2.0, pz + ph / 2.0 - 4.8, 11.2, 2.5, 9.6),
+        # Subtle top cover & rear end-plate seam grooves
+        box(px - 0.1, py + bay_d, z_top - 2.0, 0.35, pd - bay_d - 1.5, 0.30),
+        box(px + pw - 0.25, py + bay_d, z_top - 2.0, 0.35, pd - bay_d - 1.5, 0.30),
+        box(px - 0.1, py + pd - 1.65, pz - 0.1, pw + 0.2, 0.30, 0.35),
+        box(px - 0.1, py + pd - 1.65, z_top - 0.25, pw + 0.2, 0.30, 0.35),
+    ]
+    # CNC-engraved PCB-trace accent lines + pad dots on front & rear ends of the top aluminum lid
+    for y_start, y_end, pad_y in (
+        (py + bay_d, py + 55.0, py + 55.0),
+        (py + 142.0, py + pd - 1.6, py + 142.0),
+    ):
+        trace_len = y_end - y_start
+        for tx in (px + 14.0, px + 24.0, px + 34.0):
+            chassis_cuts.append(box(tx - 0.45, y_start, z_top - 0.45, 0.9, trace_len, 0.65))
+            chassis_cuts.append(cyl_z(tx, pad_y, z_top - 0.45, 2.2, 0.65))
+    # 6 top-cover screw dimples + 4 rear-endplate corner screw dimples
+    top_screw_pts = [
+        (sx, sy)
+        for sx in (px + 3.2, px + pw - 3.2)
+        for sy in (py + 35.0, py + 99.0, py + 162.0)
+    ]
+    rear_screw_pts = [
+        (sx, sz)
+        for sx in (px + 3.0, px + pw - 3.0)
+        for sz in (pz + 3.0, pz + ph - 3.0)
+    ]
+    for sx, sy in top_screw_pts:
+        chassis_cuts.append(cyl_z(sx, sy, z_top - 0.35, 2.8, 0.55))
+    for sx, sz in rear_screw_pts:
+        chassis_cuts.append(cyl_y(sx, py + pd - 0.35, sz, 2.6, 0.55))
+    body = cut_all(body, chassis_cuts)
 
-    # Front & rear dark anodized end caps
-    end_caps = _compound([
-        box(px + 0.3, py, pz + 0.3, pw - 0.6, 1.5, ph - 0.6),
-        box(px + 0.3, py + pd - 1.5, pz + 0.3, pw - 0.6, 1.5, ph - 0.6),
+    # 2. Flush stainless steel fasteners (6 on top cover + 4 on rear end plate)
+    fasteners = _compound(
+        [cyl_z(sx, sy, z_top - 0.30, 2.5, 0.30) for sx, sy in top_screw_pts]
+        + [cyl_y(sx, py + pd - 0.30, sz, 2.3, 0.30) for sx, sz in rear_screw_pts]
+    )
+
+    # 3. Recessed matte-black internal PCB deck + 4-pin PS-ON Sync jumper header
+    z_pcb = pz + 10.8
+    pcb = fuse_all([
+        box(px + 1.6, py + 1.6, pz + 9.0, pw - 3.2, bay_d - 1.7, 1.8),
+        box(px + 29.0, py + 24.6, z_pcb, 10.8, 2.8, 4.4),
     ])
 
-    # Top upward-facing black DC output connectors (all well ahead of PSU clamp at Y = 111..125)
-    z_top = pz + ph
-    atx24 = box(px + 5.5, py + 8.0, z_top, 14.0, 32.0, 12.0).cut(
-        box(px + 7.2, py + 9.8, z_top + 2.5, 10.6, 28.4, 10.0)
-    )
-    eps8 = box(px + 25.0, py + 8.0, z_top, 13.0, 17.0, 12.0).cut(
-        box(px + 26.8, py + 9.8, z_top + 2.5, 9.4, 13.4, 10.0)
-    )
-    sata_a = box(px + 25.0, py + 29.0, z_top, 13.0, 11.0, 10.5).cut(
-        box(px + 26.8, py + 30.8, z_top + 2.5, 9.4, 7.4, 8.5)
-    )
-    sata_b = box(px + 41.0, py + 8.0, z_top, 9.0, 14.0, 10.5).cut(
-        box(px + 42.5, py + 9.6, z_top + 2.5, 6.0, 10.8, 8.5)
-    )
-    sata_c = box(px + 41.0, py + 26.0, z_top, 9.0, 14.0, 10.5).cut(
-        box(px + 42.5, py + 27.6, z_top + 2.5, 6.0, 10.8, 8.5)
-    )
-    headers = _compound([atx24, eps8, sata_a, sata_b, sata_c])
+    # 4. Recessed upward-facing modular DC headers (all flush inside Z <= pz + 24.6 < pz + 25.0)
+    #    Row 1 (front): 24-pin ATX (2x12 black)
+    #    Row 2 (rear):  4-pin SATA (2x2 black), 8-pin CPU EPS (2x4 black), 8-pin PCIe (2x4 red)
+    hdr_h = 13.8
+    atx24, pins_atx = _minifit_header(px + 1.9, py + 2.0, z_pcb, 12, 2, hdr_h)
+    sata4, pins_sata = _minifit_header(px + 2.2, py + 13.4, z_pcb, 2, 2, hdr_h)
+    eps8, pins_eps = _minifit_header(px + 13.8, py + 13.4, z_pcb, 4, 2, hdr_h)
+    pcie8_red, pins_pcie = _minifit_header(px + 34.4, py + 13.4, z_pcb, 4, 2, hdr_h)
+    headers_black = _compound([atx24, sata4, eps8])
 
-    # Brass/tin pin arrays inside upward-facing Molex/ATX housings
-    pins: list[cq.Shape] = []
-    for col in (0, 1):
-        for row in range(6):
-            pins.append(box(px + 9.5 + col * 4.5, py + 11.8 + row * 4.6, z_top + 1.0, 1.2, 1.2, 8.5))
-    for col in (0, 1):
-        for row in range(3):
-            pins.append(box(px + 29.0 + col * 4.2, py + 11.8 + row * 4.4, z_top + 1.0, 1.2, 1.2, 8.5))
+    # Metallic pin contacts inside all 44 Mini-Fit sockets + 4 PS-ON Sync header pins
+    sync_pins = [box(px + 30.2 + k * 2.54, py + 25.7, z_pcb + 1.0, 0.65, 0.65, 5.2) for k in range(4)]
+    pins = _compound(pins_atx + pins_sata + pins_eps + pins_pcie + sync_pins)
 
-    # Rear AC pigtail strain relief nut, ribbed boot, and short cable stub (Y = 177.2..193.0 < 195.0)
+    # 5. Rear Heyco strain-relief clamp + 3 colored insulated AC lead stubs (red, white, yellow; Y <= 191.7 < 195.0)
     ac_cx = px + pw / 2.0
     ac_cz = pz + ph / 2.0
     y_ac = py + pd
-    ac_boot = fuse_all([
-        _hex_prism_y(ac_cx, y_ac, ac_cz, 13.5, 3.2),
-        cone_y(ac_cx, y_ac + 3.2, ac_cz, 11.0, 8.8, 5.5),
-        cyl_y(ac_cx, y_ac + 8.7, ac_cz, 7.6, 7.0),
+    strain_relief = fuse_all([
+        _rbox_y(ac_cx - 5.5, y_ac - 1.4, ac_cz - 4.7, 11.0, 5.0, 9.4, r=1.4),
+        _rbox_y(ac_cx - 4.4, y_ac + 3.4, ac_cz - 3.8, 8.8, 2.2, 7.6, r=1.0),
     ])
+    wire_red = cyl_y(ac_cx - 1.8, y_ac + 5.2, ac_cz + 1.4, 2.2, 9.2)
+    wire_white = cyl_y(ac_cx, y_ac + 5.2, ac_cz - 1.5, 2.2, 9.2)
+    wire_yellow = cyl_y(ac_cx + 1.8, y_ac + 5.2, ac_cz + 1.4, 2.2, 9.2)
 
     return HardwareComponent(
         name="HW_HDPLEX_250W_GaN",
         kind="bought",
-        material="Brushed Aluminum / Polymer",
-        notes="HDPLEX 250W GaN passive AIO ATX PSU with upward-facing DC headers and rear AC pigtail",
+        material="Anodized Aluminum / Polymer",
+        notes="HDPLEX 250W GaN passive AIO ATX PSU (55x170x25 mm) with recessed top 24-pin/EPS/SATA/red PCIe headers and rear AC pigtail",
         pieces=(
-            ("Chassis_Aluminum", body, (0.61, 0.64, 0.67)),
-            ("EndCaps_Trim", end_caps, (0.20, 0.22, 0.25)),
-            ("DC_Output_Headers", headers, (0.12, 0.13, 0.14)),
-            ("Connector_Pins", _compound(pins), (0.80, 0.67, 0.30)),
-            ("AC_Pigtail_Boot", ac_boot, (0.10, 0.11, 0.12)),
+            ("Chassis_Aluminum", body, (0.46, 0.49, 0.53)),
+            ("Fasteners_Steel", fasteners, (0.82, 0.84, 0.86)),
+            ("Internal_PCB", pcb, (0.09, 0.10, 0.11)),
+            ("DC_Headers_Black", headers_black, (0.10, 0.11, 0.12)),
+            ("DC_Header_PCIe_Red", pcie8_red, (0.80, 0.13, 0.13)),
+            ("Connector_Pins", pins, (0.80, 0.68, 0.34)),
+            ("AC_StrainRelief_Black", strain_relief, (0.11, 0.12, 0.13)),
+            ("AC_Wire_Red", wire_red, (0.82, 0.14, 0.14)),
+            ("AC_Wire_White", wire_white, (0.92, 0.92, 0.90)),
+            ("AC_Wire_Yellow", wire_yellow, (0.92, 0.76, 0.12)),
         ),
     )
 
