@@ -764,7 +764,7 @@ def orient_for_print(name: str, shape: cq.Shape) -> cq.Shape:
 
 
 def run_brep_audit(p: Params, enclosure: list[PartSpec], hw_components: list) -> dict:
-    """Run OpenCASCADE B-Rep validity, interference, keep-out, and slide-in audits against all 53 hardware pieces."""
+    """Run OpenCASCADE B-Rep validity, interference, keep-out, and slide-in audits against all hardware pieces."""
     by_name = {item.name: item.shape for item in enclosure}
     hw_pieces: list[tuple[str, str, cq.Shape]] = [
         (comp.name, piece_name, shape)

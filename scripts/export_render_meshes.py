@@ -31,11 +31,15 @@ def material_props(name: str, material: str) -> tuple[float, float, float]:
         return (0.44, 0.05, 0.0)
     if "copper" in n or "brass" in n or "gold" in n or "prong" in n or "heatpipe" in n:
         return (0.24, 0.90, 0.0)
-    if "steel" in n or "bracket" in n or "usb" in n or "shield" in n or "ring" in n or "switch" in n or "fin" in n or "sink" in n or "aluminum" in m:
-        return (0.28, 0.78, 0.0)
     if "screen" in n or "lcd_glass" in n:
         return (0.12, 0.05, 0.0)
-    if "pcb" in m or "pcb" in n:
+    if "pcb" in n:
+        return (0.38, 0.12, 0.0)
+    if "dc_header" in n or "ac_wire" in n or "strainrelief" in n:
+        return (0.48, 0.04, 0.0)
+    if "steel" in n or "bracket" in n or "usb" in n or "shield" in n or "ring" in n or "switch" in n or "fin" in n or "sink" in n or "aluminum" in m:
+        return (0.28, 0.78, 0.0)
+    if "pcb" in m:
         return (0.38, 0.12, 0.0)
     return (0.42, 0.10, 0.0)
 

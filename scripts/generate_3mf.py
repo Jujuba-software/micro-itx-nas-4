@@ -7,7 +7,7 @@ compatible 3MF archives with:
   - Coordinate-welded meshes verified for watertight manifold edge valence (== 2)
   - Build-plate print orientation (Z >= 0, support-free except 03 build-plate supports)
   - Deterministic, metadata-scrubbed ZIP archives and XML headers
-  - Full OpenCASCADE B-Rep collision, clearance, and slide-in audit against all 53 hardware pieces
+  - Full OpenCASCADE B-Rep collision, clearance, and slide-in audit against all hardware pieces
 """
 from __future__ import annotations
 
