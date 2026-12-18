@@ -6,7 +6,7 @@ Usage:
   blender --background --python scripts/render_views.py -- <mesh_dir> <out_dir>
 
 Reads temporary assembly STL files and manifest.json exported by
-scripts/export_render_meshes.py, renders 4 studio PNG views, and strips all
+scripts/export_render_meshes.py, renders 6 studio PNG views, and strips all
 PNG text/EXIF/time metadata chunks.
 """
 from __future__ import annotations
@@ -135,12 +135,19 @@ def point_cam(loc: tuple[float, float, float], target: tuple[float, float, float
     bpy.context.scene.camera = cam
 
 
-def load_manifest(mesh_dir: Path, manifest: dict, skip: set[str] | None = None) -> dict[str, list]:
+def load_manifest(
+    mesh_dir: Path,
+    manifest: dict,
+    skip: set[str] | None = None,
+    only: set[str] | None = None,
+) -> dict[str, list]:
     groups: dict[str, list] = {}
     skip = skip or set()
     for item in manifest["items"]:
         gname = item["group"]
         if gname in skip:
+            continue
+        if only is not None and gname not in only:
             continue
         bpy.ops.wm.stl_import(filepath=str(mesh_dir / item["file"]))
         obj = bpy.context.selected_objects[0]
@@ -215,6 +222,26 @@ def main() -> None:
     add_studio_lights(center=(114, 100, 195), scale=1.6)
     point_cam(loc=(-640, -720, 620), target=(114, 100, 185), lens=45.0)
     render_to(out_dir / "04_exploded_assembly.png")
+
+    # 5. HDPLEX 250W GaN PSU Detail (recessed DC bay + rear open-top U-notch & AC leads)
+    clear_scene()
+    setup_render(samples=64, res=(1600, 1200))
+    add_floor_plane(8.0)
+    load_manifest(mesh_dir, manifest, only={"HW_HDPLEX_250W_GaN"})
+    add_studio_lights(center=(189, 104, 22), scale=0.55)
+    point_cam(loc=(375, 285, 150), target=(189, 104, 20), lens=48.0)
+    render_to(out_dir / "05_psu_detail.png")
+
+    # 6. Motherboard & GPU PCIe x16 Interface Detail (GPU lifted +14 mm to show keyway, pins, armor & latch)
+    clear_scene()
+    setup_render(samples=64, res=(1600, 1200))
+    add_floor_plane(140.5)
+    groups = load_manifest(mesh_dir, manifest, only={"HW_Gigabyte_B550I_Motherboard", "HW_GPU_LowProfile"})
+    for obj in groups.get("HW_GPU_LowProfile", []):
+        obj.location.z += 14.0
+    add_studio_lights(center=(70, 118, 185), scale=0.75)
+    point_cam(loc=(-175, -35, 222), target=(52, 116, 178), lens=48.0)
+    render_to(out_dir / "06_gpu_mobo_pcie.png")
 
 
 if __name__ == "__main__":

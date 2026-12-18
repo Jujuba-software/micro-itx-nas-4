@@ -327,20 +327,20 @@ def _minifit_header(
     height: float,
     pitch: float = 4.2,
 ) -> tuple[cq.Shape, list[cq.Shape]]:
-    """Build a Molex Mini-Fit Jr. vertical modular header with individual pin sockets and contacts."""
+    """Build a Molex Mini-Fit Jr. vertical modular header with recessed cavity and brass contact pins."""
     w = cols_x * pitch + 0.8
     d = rows_y * pitch + 0.8
-    cav_s = 2.9
-    cav_h = height - 2.2
-    cuts: list[cq.Shape] = []
+    wall_t = 0.85
+    base_t = 2.2
+    cav = box(x0 + wall_t, y0 + wall_t, z0 + base_t, w - 2.0 * wall_t, d - 2.0 * wall_t, height - base_t + 0.5)
     pins: list[cq.Shape] = []
     for ix in range(cols_x):
         cx = x0 + 0.4 + (ix + 0.5) * pitch
         for iy in range(rows_y):
             cy = y0 + 0.4 + (iy + 0.5) * pitch
-            cuts.append(box(cx - cav_s / 2.0, cy - cav_s / 2.0, z0 + 2.2, cav_s, cav_s, cav_h + 0.5))
-            pins.append(box(cx - 0.55, cy - 0.55, z0 + 1.4, 1.1, 1.1, height - 3.6))
-    return cut_all(box(x0, y0, z0, w, d, height), cuts), pins
+            # Start flush on top of cavity floor (z0 + base_t) for zero intra-component solid overlap
+            pins.append(box(cx - 0.55, cy - 0.55, z0 + base_t, 1.1, 1.1, height - base_t - 2.2))
+    return box(x0, y0, z0, w, d, height).cut(cav), pins
 
 
 def build_hw_hdplex_250w_gan(p: Params) -> HardwareComponent:
@@ -348,30 +348,33 @@ def build_hw_hdplex_250w_gan(p: Params) -> HardwareComponent:
     pw, pd, ph = p.psu_w, p.psu_d, p.psu_h
     z_top = pz + ph
     bay_d = 29.0  # Open recessed front DC connector bay (Y = py + 1.5 .. py + 29.0)
+    ac_cx = px + pw / 2.0
+    y_ac = py + pd
+    # Rear end-plate AC exit U-notch: open at top beneath the 1.0 mm top cover (11.34 mm deep, 8.8 mm wide)
+    notch_w = 8.8
+    notch_r = notch_w / 2.0
+    notch_z_bot = z_top - 1.0 - 11.34  # pz + 12.66 mm
+    ac_cz = notch_z_bot + notch_r + 1.24  # pz + 18.30 mm (centered vertically in the 11.34 mm notch)
 
     # 1. Smooth sandblasted gunmetal CNC aluminum chassis (55 x 170 x 25 mm, no side fins)
     body = box(px, py, pz, pw, pd, ph)
     chassis_cuts: list[cq.Shape] = [
         # Recessed top connector bay at front end (connectors sit flush inside 25 mm height)
         box(px + 1.5, py + 1.5, pz + 9.0, pw - 3.0, bay_d - 1.5, ph - 8.5),
-        # U-shaped center latch relief notch in the front 1.5 mm end wall (for 24-pin ATX clip)
-        box(px + pw / 2.0 - 5.0, py - 0.5, pz + 16.0, 10.0, 2.5, ph - 15.5),
-        cyl_y(px + pw / 2.0, py - 0.5, pz + 16.0, 10.0, 2.5),
-        # Rear strain-relief grommet cutout centered in rear end wall
-        box(px + pw / 2.0 - 5.6, py + pd - 2.0, pz + ph / 2.0 - 4.8, 11.2, 2.5, 9.6),
-        # Subtle top cover & rear end-plate seam grooves
-        box(px - 0.1, py + bay_d, z_top - 2.0, 0.35, pd - bay_d - 1.5, 0.30),
-        box(px + pw - 0.25, py + bay_d, z_top - 2.0, 0.35, pd - bay_d - 1.5, 0.30),
-        box(px - 0.1, py + pd - 1.65, pz - 0.1, pw + 0.2, 0.30, 0.35),
-        box(px - 0.1, py + pd - 1.65, z_top - 0.25, pw + 0.2, 0.30, 0.35),
+        # Open-top U-shaped center latch relief notch in the front 1.5 mm end wall (for 24-pin ATX clip)
+        box(ac_cx - notch_r, py - 0.5, notch_z_bot + notch_r, notch_w, 2.5, z_top - (notch_z_bot + notch_r) + 0.5),
+        cyl_y(ac_cx, py - 0.5, notch_z_bot + notch_r, notch_w, 2.5),
+        # Open-top U-shaped rear AC strain-relief notch (11.34 mm deep below 1.0 mm top cover plate)
+        box(ac_cx - notch_r, y_ac - 2.0, notch_z_bot + notch_r, notch_w, 2.5, (z_top - 1.0) - (notch_z_bot + notch_r)),
+        cyl_y(ac_cx, y_ac - 2.0, notch_z_bot + notch_r, notch_w, 2.5),
     ]
-    # CNC-engraved PCB-trace accent lines + pad dots on front & rear ends of the top aluminum lid
+    # Symmetrically centered CNC-engraved PCB-trace accent lines + pad dots on top aluminum lid
     for y_start, y_end, pad_y in (
         (py + bay_d, py + 55.0, py + 55.0),
-        (py + 142.0, py + pd - 1.6, py + 142.0),
+        (py + 142.0, y_ac - 1.6, py + 142.0),
     ):
         trace_len = y_end - y_start
-        for tx in (px + 14.0, px + 24.0, px + 34.0):
+        for tx in (ac_cx - 10.0, ac_cx, ac_cx + 10.0):
             chassis_cuts.append(box(tx - 0.45, y_start, z_top - 0.45, 0.9, trace_len, 0.65))
             chassis_cuts.append(cyl_z(tx, pad_y, z_top - 0.45, 2.2, 0.65))
     # 6 top-cover screw dimples + 4 rear-endplate corner screw dimples
@@ -388,20 +391,23 @@ def build_hw_hdplex_250w_gan(p: Params) -> HardwareComponent:
     for sx, sy in top_screw_pts:
         chassis_cuts.append(cyl_z(sx, sy, z_top - 0.35, 2.8, 0.55))
     for sx, sz in rear_screw_pts:
-        chassis_cuts.append(cyl_y(sx, py + pd - 0.35, sz, 2.6, 0.55))
+        chassis_cuts.append(cyl_y(sx, y_ac - 0.35, sz, 2.6, 0.55))
     body = cut_all(body, chassis_cuts)
 
     # 2. Flush stainless steel fasteners (6 on top cover + 4 on rear end plate)
     fasteners = _compound(
         [cyl_z(sx, sy, z_top - 0.30, 2.5, 0.30) for sx, sy in top_screw_pts]
-        + [cyl_y(sx, py + pd - 0.30, sz, 2.3, 0.30) for sx, sz in rear_screw_pts]
+        + [cyl_y(sx, y_ac - 0.30, sz, 2.3, 0.30) for sx, sz in rear_screw_pts]
     )
 
-    # 3. Recessed matte-black internal PCB deck + 4-pin PS-ON Sync jumper header
+    # 3. Recessed matte-black internal PCB deck + hollowed 4-pin PS-ON Sync jumper shroud
     z_pcb = pz + 10.8
+    sync_shroud = box(px + 29.0, py + 24.6, z_pcb, 10.8, 2.8, 4.4).cut(
+        box(px + 29.7, py + 25.2, z_pcb + 1.2, 9.4, 1.6, 3.6)
+    )
     pcb = fuse_all([
         box(px + 1.6, py + 1.6, pz + 9.0, pw - 3.2, bay_d - 1.7, 1.8),
-        box(px + 29.0, py + 24.6, z_pcb, 10.8, 2.8, 4.4),
+        sync_shroud,
     ])
 
     # 4. Recessed upward-facing modular DC headers (all flush inside Z <= pz + 24.6 < pz + 25.0)
@@ -414,21 +420,28 @@ def build_hw_hdplex_250w_gan(p: Params) -> HardwareComponent:
     pcie8_red, pins_pcie = _minifit_header(px + 34.4, py + 13.4, z_pcb, 4, 2, hdr_h)
     headers_black = _compound([atx24, sata4, eps8])
 
-    # Metallic pin contacts inside all 44 Mini-Fit sockets + 4 PS-ON Sync header pins
-    sync_pins = [box(px + 30.2 + k * 2.54, py + 25.7, z_pcb + 1.0, 0.65, 0.65, 5.2) for k in range(4)]
+    # Metallic brass contact pins inside all 44 Mini-Fit positions + 4 PS-ON Sync pins (zero overlap)
+    sync_pins = [box(px + 30.2 + k * 2.54, py + 25.7, z_pcb + 1.2, 0.65, 0.65, 5.0) for k in range(4)]
     pins = _compound(pins_atx + pins_sata + pins_eps + pins_pcie + sync_pins)
 
-    # 5. Rear Heyco strain-relief clamp + 3 colored insulated AC lead stubs (red, white, yellow; Y <= 191.7 < 195.0)
-    ac_cx = px + pw / 2.0
-    ac_cz = pz + ph / 2.0
-    y_ac = py + pd
+    # 5. Rear Heyco strain-relief bushing seated flush in top-open U-notch + 3 AC lead stubs (Y <= 191.6 < 195.0)
+    neck_r = notch_r - 0.05  # 4.35 mm -> 0.05 mm radial clearance inside the 8.8 mm U-notch
+    neck_z_cyl = notch_z_bot + notch_r
     strain_relief = fuse_all([
-        _rbox_y(ac_cx - 5.5, y_ac - 1.4, ac_cz - 4.7, 11.0, 5.0, 9.4, r=1.4),
-        _rbox_y(ac_cx - 4.4, y_ac + 3.4, ac_cz - 3.8, 8.8, 2.2, 7.6, r=1.0),
+        # Inner neck matching the semicircular bottom of the rear U-notch (zero overlap with chassis)
+        cyl_y(ac_cx, y_ac - 1.5, neck_z_cyl, 2.0 * neck_r, 1.5),
+        box(ac_cx - neck_r, y_ac - 1.5, neck_z_cyl, 2.0 * neck_r, 1.5, (z_top - 1.05) - neck_z_cyl),
+        # Outer clamping collar seated flush on rear end-plate outer face (Y = y_ac)
+        _rbox_y(ac_cx - 5.4, y_ac, ac_cz - 5.3, 10.8, 3.6, 10.6, r=1.4),
+        # Stepped outer strain-relief nose
+        _rbox_y(ac_cx - 4.3, y_ac + 3.6, ac_cz - 4.1, 8.6, 2.0, 8.2, r=1.0),
     ])
-    wire_red = cyl_y(ac_cx - 1.8, y_ac + 5.2, ac_cz + 1.4, 2.2, 9.2)
-    wire_white = cyl_y(ac_cx, y_ac + 5.2, ac_cz - 1.5, 2.2, 9.2)
-    wire_yellow = cyl_y(ac_cx + 1.8, y_ac + 5.2, ac_cz + 1.4, 2.2, 9.2)
+    # AC leads start flush on outer face of strain-relief nose (Y = y_ac + 5.6, zero overlap)
+    wire_y0 = y_ac + 5.6
+    wire_len = 8.8
+    wire_red = cyl_y(ac_cx - 1.8, wire_y0, ac_cz + 1.4, 2.2, wire_len)
+    wire_white = cyl_y(ac_cx, wire_y0, ac_cz - 1.5, 2.2, wire_len)
+    wire_yellow = cyl_y(ac_cx + 1.8, wire_y0, ac_cz + 1.4, 2.2, wire_len)
 
     return HardwareComponent(
         name="HW_HDPLEX_250W_GaN",
@@ -441,7 +454,7 @@ def build_hw_hdplex_250w_gan(p: Params) -> HardwareComponent:
             ("Internal_PCB", pcb, (0.09, 0.10, 0.11)),
             ("DC_Headers_Black", headers_black, (0.10, 0.11, 0.12)),
             ("DC_Header_PCIe_Red", pcie8_red, (0.80, 0.13, 0.13)),
-            ("Connector_Pins", pins, (0.80, 0.68, 0.34)),
+            ("Connector_Pins_Brass", pins, (0.80, 0.68, 0.34)),
             ("AC_StrainRelief_Black", strain_relief, (0.11, 0.12, 0.13)),
             ("AC_Wire_Red", wire_red, (0.82, 0.14, 0.14)),
             ("AC_Wire_White", wire_white, (0.92, 0.92, 0.90)),
@@ -642,9 +655,35 @@ def build_hw_b550i_motherboard(p: Params) -> HardwareComponent:
         dimm_bodies.append(dimm)
         rings.append(box(mx + 26.5, my + dy_off + 1.8, z_top + 2.2, 128.0, 1.4, 2.0))
 
-    # 10. Black PCB slots & headers: PCIe x16, 2x DIMM sockets, AM4 socket, 24-pin ATX, 8-pin EPS, 4x SATA
-    pcie_slot = box(mx + 4.0, my + 29.0, z_top, 8.0, 84.0, 7.95).cut(
-        box(p.gpu_slot_x - 1.1, my + 32.5, z_top + 1.8, 2.2, 77.5, 6.5)
+    # 10. Black PCB slots & headers: PCIe x16 (PCI-SIG CEM 89.0 x 8.0 x 11.25 mm + stainless armor & latch),
+    #     2x DIMM sockets, AM4 socket, 24-pin ATX, 8-pin EPS, 4x SATA.
+    #     PCIe x16 polarizing key center sits 46.94 mm forward of Mini-ITX mounting hole C (57.10 mm from rear PCB edge).
+    y_pcie_key = (my + 160.02) - 46.94  # 137.90 mm
+    pcie_h = 11.25
+    pcie_y0 = y_pcie_key - 74.40  # 63.50 mm (front housing face)
+    pcie_y1 = y_pcie_key + 14.60  # 152.50 mm (rear housing face; total length 89.00 mm)
+    pcie_slot = cut_all(
+        box(p.gpu_slot_x - 4.0, pcie_y0, z_top, 8.0, pcie_y1 - pcie_y0, pcie_h),
+        [
+            # Rear 11-pin power/control card-edge cavity (12.05 mm; leaves 1.60 mm polarizing key bridge at y_pcie_key)
+            box(p.gpu_slot_x - 1.1, y_pcie_key + 0.80, z_top + 2.85, 2.2, 12.05, pcie_h - 2.5),
+            # Front 71-pin x16 data card-edge cavity (69.05 mm)
+            box(p.gpu_slot_x - 1.1, y_pcie_key - 0.80 - 69.05, z_top + 2.85, 2.2, 69.05, pcie_h - 2.5),
+        ],
+    )
+    # Gigabyte Ultra Durable brushed stainless-steel PCIe armor wrap (0.40 mm shell, zero overlap with pcie_slot)
+    pcie_armor = box(
+        p.gpu_slot_x - 4.4, pcie_y0 - 0.4, z_top, 8.8, (pcie_y1 - pcie_y0) + 0.8, pcie_h - 0.25
+    ).cut(
+        box(p.gpu_slot_x - 4.0, pcie_y0, z_top - 0.5, 8.0, pcie_y1 - pcie_y0, pcie_h + 1.0)
+    )
+    io_metal.append(pcie_armor)
+    # Front plastic retention toggle latch (Y = 51.5 .. 63.1 mm, open 2.4 mm center channel for GPU hook)
+    pcie_latch = fuse_all([
+        box(p.gpu_slot_x - 4.4, pcie_y0 - 12.0, z_top, 8.8, 11.6, 10.6),
+        box(p.gpu_slot_x - 6.2, pcie_y0 - 12.0, z_top + 1.5, 12.4, 4.0, 9.1),
+    ]).cut(
+        box(p.gpu_slot_x - 1.2, pcie_y0 - 12.5, z_top + 2.85, 2.4, 12.6, 8.5)
     )
     dimm_sock_a = box(mx + 21.0, my + 9.4, z_top, 139.0, 6.4, 5.0).cut(
         box(mx + 24.5, my + 10.8, z_top + 1.5, 132.0, 3.6, 4.0)
@@ -665,7 +704,7 @@ def build_hw_b550i_motherboard(p: Params) -> HardwareComponent:
         )
         for k in range(4)
     ]
-    slots_headers = _compound([pcie_slot, dimm_sock_a, dimm_sock_b, am4_socket, atx24_hdr, eps8_hdr] + sata_hdrs)
+    slots_headers = _compound([pcie_slot, pcie_latch, dimm_sock_a, dimm_sock_b, am4_socket, atx24_hdr, eps8_hdr] + sata_hdrs)
 
     # 11. 8x warm-amber underside SMD LEDs along front PCB edge directly above light guide lip
     # Light guide lip top is Z = 144.2, PCB underside is Z = 145.0 -> LEDs at Z = 144.35..145.0 (0.15 mm clear!)
@@ -791,14 +830,22 @@ def build_hw_gpu_low_profile(p: Params) -> HardwareComponent:
     pcb_y0 = p.gpu_fin_y0 - 2.0
     pcb_y1 = p.outer_d - 2.7  # meets inner face of steel bracket
 
-    # 1. Dark PCB card body
-    pcb = box(pcb_x0, pcb_y0, z_pcb_top + 8.0, p.gpu_pcb_t, pcb_y1 - pcb_y0, 64.0)
+    # 1. Dark PCB card body (PCI-SIG CEM low-profile height 68.90 mm from finger bottom:
+    #    main PCB shoulder sits flush atop 11.25 mm PCIe x16 housing; front retention hook engages latch)
+    y_pcie_key = (p.mb_y + 160.02) - 46.94  # 137.90 mm (matches motherboard PCIe x16 key bridge)
+    pcie_h = 11.25
+    pcb = fuse_all([
+        box(pcb_x0, pcb_y0, z_pcb_top + pcie_h, p.gpu_pcb_t, pcb_y1 - pcb_y0, 60.70),
+        # Front J-shaped retention hook dropping cleanly inside the motherboard PCIe latch channel
+        box(pcb_x0, y_pcie_key - 79.10, z_pcb_top + 4.20, p.gpu_pcb_t, 3.6, pcie_h - 4.20),
+    ])
 
-    # 2. PCIe x16 gold edge finger (with key notch) seating cleanly into motherboard slot
-    gold_finger = cut_all(
-        box(pcb_x0, pcb_y0 + 3.0, z_pcb_top + 2.0, p.gpu_pcb_t, 76.0, 6.2),
-        [box(pcb_x0 - 0.5, pcb_y0 + 16.0, z_pcb_top + 1.5, p.gpu_pcb_t + 1.0, 2.2, 6.5)],
-    )
+    # 2. PCI-SIG CEM x16 gold edge finger (81.80 mm total: 11.65 mm rear 11-pin power section +
+    #    1.90 mm polarizing keyway notch + 68.25 mm front 71-pin data section; 8.20 mm insertion depth)
+    gold_finger = _compound([
+        box(pcb_x0, y_pcie_key + 0.95, z_pcb_top + 3.05, p.gpu_pcb_t, 11.65, pcie_h - 3.05),
+        box(pcb_x0, y_pcie_key - 0.95 - 68.25, z_pcb_top + 3.05, p.gpu_pcb_t, 68.25, pcie_h - 3.05),
+    ])
 
     # 3. Anodized black aluminum passive heatsink matching exact params.toml fin envelope
     hs_x0 = pcb_x0 - p.gpu_hs_t

@@ -74,7 +74,7 @@ micro-itx-nas-4/
 ├── output/                          # 5. All generated deliverables (metadata-scrubbed)
 │   ├── 3mf/                         # 10 print-ready 3MF files (single- & multi-material)
 │   ├── step/                        # AP214 STEP assemblies + 11 individual B-Rep part STEP files
-│   ├── renders/                     # 5 studio-retouched build photos (JPG) + 4 Cycles CAD renders (PNG)
+│   ├── renders/                     # 5 studio-retouched build photos (JPG) + 6 Cycles CAD renders (PNG)
 │   ├── stencils/                    # 1:1 US Letter dust-filter mesh cutting stencils (PDF)
 │   └── viewer/index.html            # Standalone offline interactive 3D viewer
 ├── third_party/                     # Upstream hwkit viewer runtime & Three.js r128 with verbatim licenses
